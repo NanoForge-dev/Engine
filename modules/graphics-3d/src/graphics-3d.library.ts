@@ -123,9 +123,9 @@ export class Graphics3DLibrary extends Library implements EditorAwareLibrary {
     this._editor = ctx.editor;
     ctx.editor.on("graphics-capture", () => {
       // No renderer between a clear and an init: answer empty so the editor does not wait.
-      if (!this._renderer) return ctx.editor.emit("graphics-capture", "");
+      // Same for a hidden game: a 0×0 canvas has nothing to capture.
       // A WebGL/WebGPU canvas is only readable right after a render.
-      this._draw();
+      if (!this._renderer || !this._draw()) return ctx.editor.emit("graphics-capture", "");
       ctx.editor.emit("graphics-capture", this._renderer.domElement.toDataURL("image/png"));
     });
   }
@@ -273,10 +273,17 @@ export class Graphics3DLibrary extends Library implements EditorAwareLibrary {
     };
   }
 
-  /** Draws one frame with the custom render function, or the scene through the camera. */
-  private _draw(): void {
+  /**
+   * Draws one frame with the custom render function, or the scene through the
+   * camera. Returns false without drawing when the canvas has no area.
+   */
+  private _draw(): boolean {
+    const { width, height } = this.renderer.domElement;
+    // Hidden game (another editor tab, collapsed container): WebGPU rejects a 0-size swapchain.
+    if (!width || !height) return false;
     if (this._customRender) this._customRender();
     else this._drawDefault();
+    return true;
   }
 
   private _drawDefault(): void {
