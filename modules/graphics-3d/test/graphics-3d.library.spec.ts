@@ -22,8 +22,13 @@ const fake = vi.hoisted(() => {
     this.info = { autoReset: true, render: { drawCalls: 1 }, reset: vi.fn() };
     this.init = vi.fn(async () => this);
     this.render = vi.fn();
-    this.setSize = vi.fn();
-    this.setPixelRatio = vi.fn();
+    this.pixelRatio = 1;
+    // Like three: the drawing buffer follows the CSS size times the pixel ratio.
+    this.setSize = vi.fn((width: number, height: number) => {
+      this.domElement.width = Math.floor(width * this.pixelRatio);
+      this.domElement.height = Math.floor(height * this.pixelRatio);
+    });
+    this.setPixelRatio = vi.fn((ratio: number) => (this.pixelRatio = ratio));
     this.setAnimationLoop = vi.fn();
     this.dispose = vi.fn(async () => {});
     renderers.push(this);
@@ -304,6 +309,16 @@ describe("Graphics3DLibrary", () => {
       expect(renderer.render).toHaveBeenCalledOnce();
     });
 
+    it("skips rendering while the game has no area, and resumes once it has one", async () => {
+      const { library, viewport, renderer } = await setup(state("contain", 0, 0));
+      renderer.render.mockClear();
+      await run(library);
+      expect(renderer.render).not.toHaveBeenCalled();
+      viewport.emit(state("contain", 1920, 1080));
+      await run(library);
+      expect(renderer.render).toHaveBeenCalledTimes(2);
+    });
+
     it("follows viewport changes and applies them to a camera assigned later", async () => {
       const { library, viewport, renderer, canvas } = await setup(state("contain", 1000, 1000));
       viewport.emit(state("contain", 1920, 1080));
@@ -472,6 +487,14 @@ describe("Graphics3DLibrary", () => {
       const { library, editor, send } = await setup({});
       await library.__clear();
       send("graphics-capture");
+      expect(editor.emit).toHaveBeenCalledWith("graphics-capture", "");
+    });
+
+    it("answers graphics-capture with an empty string while the canvas has no area", async () => {
+      const { library, editor, send } = await setup({});
+      library.renderer.domElement.width = 0;
+      send("graphics-capture");
+      expect(lastRenderer().render).not.toHaveBeenCalled();
       expect(editor.emit).toHaveBeenCalledWith("graphics-capture", "");
     });
 
