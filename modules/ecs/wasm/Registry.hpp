@@ -171,6 +171,8 @@ namespace nfo {
          */
         void kill_entity(Entity const &entity)
         {
+            if (entity >= _next_entity || std::ranges::find(_dead_entities, entity) != _dead_entities.end())
+                return;
             _dead_entities.push_back(entity);
             for (const std::function<void(Registry &, const Entity &)> &remove_function : std::views::values(_remove_functions))
                 remove_function(*this, entity);
