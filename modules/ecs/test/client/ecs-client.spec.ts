@@ -68,6 +68,16 @@ describe("EcsLibrary (client)", () => {
       registry.killEntity(entity);
       expect(registry.getComponents(Position).get(entity.getId())).toBeUndefined();
     });
+
+    it("should ignore a second kill of the same entity", () => {
+      const entity = registry.spawnEntity();
+      registry.killEntity(entity);
+      registry.killEntity(entity);
+      const a = registry.spawnEntity();
+      const b = registry.spawnEntity();
+      expect(a.getId()).toBe(entity.getId());
+      expect(b.getId()).not.toBe(a.getId());
+    });
   });
 
   describe("component management", () => {
