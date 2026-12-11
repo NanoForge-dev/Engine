@@ -77,10 +77,17 @@ describe("MusicLibrary", () => {
       expect(() => library.play("battle")).not.toThrow();
     });
 
-    it("should clear the current track when play() fails", () => {
+    it("should keep tracking the current track when playing an unknown key", () => {
       library.load("theme", "theme.mp3");
+      library.load("battle", "battle.mp3");
       library.play("theme");
       expect(() => library.play("unknown")).toThrow(NfNotFound);
+      expect(mock.pause).not.toHaveBeenCalled();
+
+      library.play("battle");
+
+      expect(mock.pause).toHaveBeenCalledTimes(1);
+      expect(mock.pause.mock.contexts[0]).toMatchObject({ src: "theme.mp3" });
     });
   });
 
