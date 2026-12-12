@@ -7,7 +7,7 @@ If you wish to contribute to the NanoForge project, fork the repository and subm
 To get ready to work on the codebase, please do the following:
 
 1. Fork & clone the repository, and make sure you're on the **main** branch
-2. Install Emscripten (see [here](https://emscripten.org/docs/getting_started/downloads.html) for more info)
+2. Install Emscripten **7.0.1**, the version the CI uses (see [here](https://emscripten.org/docs/getting_started/downloads.html) for more info). With an existing emsdk checkout: `git pull`, then `./emsdk install 7.0.1 && ./emsdk activate 7.0.1`. After changing the version, run `pnpm --filter @nanoforge-dev/ecs run clean` once: `.o` files from another version make the module fail at load (`invokerFactory is not a function`)
 3. Run `pnpm install --frozen-lockfile` ([install](https://pnpm.io/installation))
 4. Run `pnpm build` to build local packages
 5. Make your changes

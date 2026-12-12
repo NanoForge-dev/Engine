@@ -13,10 +13,12 @@
 
 #pragma once
 
+#include <algorithm>
 #include <iostream>
 #include <optional>
 #include <ranges>
 #include <utility>
+#include <vector>
 
 namespace nfo {
     /**

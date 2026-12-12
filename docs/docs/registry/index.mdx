@@ -18,4 +18,4 @@ In a regular C++ ECS, const correctness is a given, but when exposing C++ to Web
 
 ### Error Handling
 
-Any thrown exceptions in C++ will result in a runtime error in JavaScript. That can make error messages less descriptive or user-friendly than native JavaScript errors. To mitigate that, thorough testing and validation in the C++ code is recommended before issues reach the WebAssembly layer.
+An exception thrown in C++ reaches JavaScript as an `Error` whose `message` is the C++ exception's `what()`. The module is linked with `-sEXCEPTION_STACK_TRACES` for that: without it, JavaScript only gets an object with no message. Throw `std::runtime_error` (or a subclass) with a message a game developer can act on.

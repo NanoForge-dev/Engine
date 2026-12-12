@@ -78,6 +78,11 @@ describe("EcsLibrary (server)", () => {
       expect(a.getId()).toBe(entity.getId());
       expect(b.getId()).not.toBe(a.getId());
     });
+
+    it("should throw a C++ error as a JS Error with its message", () => {
+      expect(() => registry.entityFromIndex(1_000_000)).toThrow(Error);
+      expect(() => registry.entityFromIndex(1_000_000)).toThrow("Entity index out of range.");
+    });
   });
 
   describe("component management", () => {
@@ -104,6 +109,18 @@ describe("EcsLibrary (server)", () => {
       registry.addComponent(entity, new Position(1, 2));
       registry.removeComponent(entity, Position);
       expect(registry.getComponents(Position).get(entity.getId())).toBeUndefined();
+    });
+
+    it("should iterate a sparse array like a JS array", () => {
+      const empty = registry.spawnEntity();
+      const entity = registry.spawnEntity();
+      registry.addComponent(entity, new Position(5, 6));
+      registry.removeComponent(empty, Position);
+      const positions = registry.getComponents(Position);
+      const all = [...positions];
+      expect(all).toHaveLength(positions.size());
+      expect(Array.from(positions)[entity.getId()]).toStrictEqual(new Position(5, 6));
+      expect(all[empty.getId()]).toBeUndefined();
     });
   });
 
