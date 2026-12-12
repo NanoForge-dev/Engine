@@ -24,6 +24,7 @@ namespace nfo {
 
         emscripten::class_<SparseArray<emscripten::val>>("SparseArray")
             .constructor<>()
+            .iterable<std::optional<emscripten::val>>("size", "getConst")
             .function("erase", &SparseArray<emscripten::val>::erase)
             .function("size", &SparseArray<emscripten::val>::size)
             .function(

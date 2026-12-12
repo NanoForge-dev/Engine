@@ -108,11 +108,27 @@ Other registry methods:
 | `getComponents(Component)` | The sparse array of one component type, indexed by entity id. |
 | `maxEntities()`            | The number of entity ids used so far.                         |
 
+A sparse array can be looped over like a JS array (`for...of`, `[...array]`, `Array.from(array)`). Its items are indexed by entity id, and an entity without that component gives `undefined`. To also get the entity id, use `getIndexedZipper`.
+
+```ts
+for (const position of registry.getComponents(Position)) {
+  if (position) position.x += 1;
+}
+```
+
 To add and remove a group of entities and systems together, such as a level, use a scene: see [Scenes](../scene/index).
 
 ## Errors
 
-An error thrown in the C++ registry reaches JavaScript as a runtime error, with less detail than a JavaScript error. For example, `entityFromIndex` throws for an id that was never spawned or was killed: check your ids before calling it.
+An error thrown in the C++ registry reaches JavaScript as an `Error` with its message. For example, `entityFromIndex` throws `Entity index out of range.` for an id that was never spawned or was killed:
+
+```ts
+try {
+  registry.entityFromIndex(id);
+} catch (e) {
+  console.error((e as Error).message);
+}
+```
 
 ## Editor manifests
 
