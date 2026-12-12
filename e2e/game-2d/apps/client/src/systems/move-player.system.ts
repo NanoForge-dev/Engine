@@ -17,7 +17,7 @@ const SPEED = 5;
  */
 export const movePlayer = (registry: Registry, ctx: Context) => {
   const state = (window as unknown as { __e2e: E2EState }).__e2e;
-  registry.getZipper([Player]).forEach(({ Player }) => {
+  registry.getZipper({ Player }).forEach(({ Player }) => {
     const dx =
       (ctx.input.isKeyPressed(InputEnum.ArrowRight) ? SPEED : 0) -
       (ctx.input.isKeyPressed(InputEnum.ArrowLeft) ? SPEED : 0);

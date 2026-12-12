@@ -124,6 +124,39 @@ describe("EcsLibrary (server)", () => {
     });
   });
 
+  describe("zippers", () => {
+    it("should key results by the keys of an object of components", () => {
+      const entity = registry.spawnEntity();
+      registry.addComponent(entity, new Position(71, 72));
+      registry.addComponent(entity, new Velocity(1, 2));
+      const row = registry.getZipper({ pos: Position, vel: Velocity }).find((r) => r.pos.x === 71);
+      expect(row).toStrictEqual({ pos: new Position(71, 72), vel: new Velocity(1, 2) });
+      const indexed = registry.getIndexedZipper({ Position }).find((r) => r.Position.x === 71);
+      expect(indexed?.id).toBe(entity.getId());
+    });
+
+    it("should still key results by class name for an array of components", () => {
+      const entity = registry.spawnEntity();
+      registry.addComponent(entity, new Position(81, 82));
+      const row = registry.getZipper([Position]).find((r) => r.Position.x === 81);
+      expect(row).toStrictEqual({ Position: new Position(81, 82) });
+    });
+
+    it("should return nothing for no components", () => {
+      expect(registry.getZipper([])).toStrictEqual([]);
+      expect(registry.getZipper({})).toStrictEqual([]);
+    });
+
+    it("should reject an id key and inputs that are not arrays or objects", () => {
+      expect(() => registry.getIndexedZipper({ id: Position } as any)).toThrow(
+        "getIndexedZipper: 'id' is reserved for the entity id",
+      );
+      expect(() => registry.getZipper(42 as any)).toThrow(
+        "getZipper: need an array or an object of comps as parameter",
+      );
+    });
+  });
+
   describe("system management", () => {
     it("should run all registered systems in order on __run", async () => {
       const order: number[] = [];

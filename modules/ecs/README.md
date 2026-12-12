@@ -71,14 +71,13 @@ Register systems to run on every tick:
 
 ```ts
 ctx.ecs.registry.addSystem((registry) => {
-  for (const { __RESERVED_entityId, Position } of registry.getZipper([
-    { name: "__RESERVED_entityId" },
-    { name: "Position" },
-  ])) {
-    // Move things around.
+  for (const { id, Position } of registry.getIndexedZipper({ Position })) {
+    // `id` is the entity id, `Position` its component. Move things around.
   }
 });
 ```
+
+`getZipper` returns one object per entity that has every component listed, keyed like the object you pass; `getIndexedZipper` also gives each entity's `id`. With component classes, TypeScript types each result.
 
 When registered alongside `@nanoforge-dev/editor`'s `EditorLibrary`, `EcsLibrary` also listens for a `"hot-reload"` command from the editor and applies incoming components via `registry.addComponent` — useful for live-editing entity state from an external editor host.
 

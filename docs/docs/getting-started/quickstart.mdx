@@ -52,7 +52,7 @@ export class Player {
 
 ## 2. Write the systems
 
-A system is a function the engine calls on every tick with the registry and the context. It reads and changes components. `registry.getZipper([A, B])` returns every entity that has both components, as objects keyed by component name.
+A system is a function the engine calls on every tick with the registry and the context. It reads and changes components. `registry.getZipper({ A, B })` returns every entity that has both components, as objects with the same keys, typed by TypeScript.
 
 Replace the files in `src/systems` with `src/systems/systems.ts`:
 
@@ -69,7 +69,7 @@ const SIZE = 50;
 
 // Arrow keys set the player's velocity, in game units per second.
 export const controlPlayer = (registry: Registry, ctx: Context) => {
-  registry.getZipper([Player, Velocity]).forEach(({ Player, Velocity }) => {
+  registry.getZipper({ Player, Velocity }).forEach(({ Player, Velocity }) => {
     const axis = (minus: InputEnum, plus: InputEnum) =>
       (ctx.input.isKeyPressed(plus) ? 1 : 0) - (ctx.input.isKeyPressed(minus) ? 1 : 0);
     Velocity.x = axis(InputEnum.ArrowLeft, InputEnum.ArrowRight) * Player.speed;
@@ -80,7 +80,7 @@ export const controlPlayer = (registry: Registry, ctx: Context) => {
 // Moves every entity by its velocity, scaled by the time since the last tick.
 export const move = (registry: Registry, ctx: Context) => {
   const seconds = ctx.app.delta / 1000;
-  registry.getZipper([Position, Velocity]).forEach(({ Position, Velocity }) => {
+  registry.getZipper({ Position, Velocity }).forEach(({ Position, Velocity }) => {
     Position.x = Math.min(Math.max(Position.x + Velocity.x * seconds, 0), WIDTH - SIZE);
     Position.y = Math.min(Math.max(Position.y + Velocity.y * seconds, 0), HEIGHT - SIZE);
   });
@@ -88,7 +88,7 @@ export const move = (registry: Registry, ctx: Context) => {
 
 // Copies each position to its shape, so the screen follows the game state.
 export const draw = (registry: Registry) => {
-  registry.getZipper([Position, Drawable]).forEach(({ Position, Drawable }) => {
+  registry.getZipper({ Position, Drawable }).forEach(({ Position, Drawable }) => {
     Drawable.shape.position({ x: Position.x, y: Position.y });
   });
 };
