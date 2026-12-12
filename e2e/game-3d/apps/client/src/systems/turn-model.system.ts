@@ -17,7 +17,7 @@ const TURN = 0.05;
  */
 export const turnModel = (registry: Registry, ctx: Context) => {
   const state = (window as unknown as { __e2e: E2EState }).__e2e;
-  registry.getZipper([Model]).forEach(({ Model }) => {
+  registry.getZipper({ Model }).forEach(({ Model }) => {
     const turn =
       (ctx.input.isKeyPressed(InputEnum.ArrowRight) ? TURN : 0) -
       (ctx.input.isKeyPressed(InputEnum.ArrowLeft) ? TURN : 0);

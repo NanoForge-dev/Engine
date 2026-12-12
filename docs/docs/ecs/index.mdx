@@ -47,8 +47,8 @@ The registry files each component under its `name`. When you add a component it 
 
 <Warning>
   Don't give a component class the name of another class in your game's bundle. When two classes
-  share a name, the bundler renames one (`Position2`), and the results of `getZipper` are then keyed
-  by that new name: destructuring `({Position})` gives `undefined`. Three.js and Konva export many
+  share a name, the bundler renames one (`Position2`): its `name` then no longer matches, and the
+  registry files or finds its components under the wrong name. Three.js and Konva export many
   classes (`Sphere`, `Plane`, `Box3`, `Text`, `Image`, `Line`...), so prefer names that are clearly
   yours, such as `Hitbox` or `PlayerSprite`.
 </Warning>
@@ -73,30 +73,32 @@ registry.killEntity(enemy);
 
 A system has the type `(registry, ctx) => void`. Add it with `registry.addSystem(system)`. Systems run on every tick, in the order you added them, unless the game is paused.
 
-`registry.getZipper([A, B])` returns one object per entity that has every listed component, keyed by component name:
+`registry.getZipper({ A, B })` returns one object per entity that has every listed component, keyed like the object you pass:
 
 ```ts
 export const move = (registry: Registry, ctx: Context) => {
   const seconds = ctx.app.delta / 1000;
-  registry.getZipper([Position, Velocity]).forEach(({ Position, Velocity }) => {
+  registry.getZipper({ Position, Velocity }).forEach(({ Position, Velocity }) => {
     Position.x += Velocity.x * seconds;
     Position.y += Velocity.y * seconds;
   });
 };
 ```
 
-The objects in the result are your component instances: changing them changes the game state.
+The objects in the result are your component instances: changing them changes the game state. TypeScript types them from the object you pass: here `Position` is a `Position` and `Velocity` a `Velocity`. The keys can be any names you like: `getZipper({ pos: Position })` gives `({ pos })`.
 
-To know which entity a result belongs to, use `getIndexedZipper`. Each object also has an `id`, which `entityFromIndex` turns back into an entity:
+To know which entity a result belongs to, use `getIndexedZipper`. Each object also has an `id`, which `entityFromIndex` turns back into an entity. `id` can't be one of your keys:
 
 ```ts
 export const poison = (registry: Registry) => {
-  registry.getIndexedZipper([Health, Poisoned]).forEach(({ id, Health }) => {
+  registry.getIndexedZipper({ Health, Poisoned }).forEach(({ id, Health }) => {
     Health.value -= 1;
     if (Health.value <= 0) registry.killEntity(registry.entityFromIndex(id));
   });
 };
 ```
+
+Both also take an array of components, the older form: `getZipper([Position, Velocity])`. Each result is then keyed by the class name read at runtime, which TypeScript can't know, so the results are typed `any`.
 
 Other registry methods:
 

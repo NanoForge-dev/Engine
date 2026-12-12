@@ -146,7 +146,8 @@ describe("system timings", () => {
     const ecs = new EcsLibrary();
     await ecs.__init(initContext());
     const editor = fakeEditor();
-    const features = (editor.api.welcome as { features: Record<string, unknown> }).features;
+    const features = (editor.api.welcome as unknown as { features: Record<string, unknown> })
+      .features;
     const ctx = { editor: editor.api } as unknown as Context;
     ecs.registry.addSystem(function slow() {
       const end = performance.now() + 2;

@@ -290,25 +290,20 @@ namespace nfo {
         /**
          * Get the zipper output for the given components.
          *
-         * @param comps An array of component types to zip.
+         * @param comps An array of component types, keyed in the output by their name, or an object
+         * of component types, keyed in the output by their key in that object.
          * @return A ZipperOutput containing the zipped components.
-         * @throws std::runtime_error if the input is not an array.
+         * @throws std::runtime_error if the input is neither an array nor an object.
          */
         ZipperOutput get_zipper(const ZipperInput &comps)
         {
-            if (!comps.isArray())
-                throw std::runtime_error("getZipper: need an array of comps as parameter");
-
-            std::size_t max = SIZE_MAX;
-            std::map<std::string, SparseArray<emscripten::val> *> arrays;
-            for (int i = 0; i < comps["length"].as<unsigned int>(); i++) {
-                SparseArray<emscripten::val> &components = get_components(Component(comps[i]));
-                arrays[get_js_class_name(comps[i])] = &components;
-                max = (std::min)(components.size(), max);
-            }
+            const auto arrays = zipper_arrays(comps, "getZipper");
+            std::size_t max = arrays.empty() ? 0 : SIZE_MAX;
+            for (const auto &[name, sparse_array] : arrays)
+                max = (std::min)(sparse_array->size(), max);
 
             emscripten::val arr = emscripten::val::array();
-            std:size_t zipper_idx = 0;
+            std::size_t zipper_idx = 0;
             for (std::size_t idx = 0; idx < max; idx++) {
                 emscripten::val obj = emscripten::val::object();
                 bool need_to_add = true;
@@ -328,25 +323,22 @@ namespace nfo {
         /**
          * Get the indexed zipper output for the given components.
          *
-         * @param comps An array of component types to zip.
+         * @param comps An array or an object of component types to zip, as for get_zipper.
          * @return A ZipperOutput containing the id of the entity and it's zipped components.
-         * @throws std::runtime_error if the input is not an array.
+         * @throws std::runtime_error if the input is neither an array nor an object, or if an object
+         * has an `id` key, which the output already uses.
          */
         ZipperOutput get_indexed_zipper(const ZipperInput &comps)
         {
-            if (!comps.isArray())
-                throw std::runtime_error("getIndexedZipper: need an array of comps as parameter");
-
-            std::size_t max = SIZE_MAX;
-            std::map<std::string, SparseArray<emscripten::val> *> arrays;
-            for (int i = 0; i < comps["length"].as<unsigned int>(); i++) {
-                SparseArray<emscripten::val> &components = get_components(Component(comps[i]));
-                arrays[get_js_class_name(comps[i])] = &components;
-                max = (std::min)(components.size(), max);
-            }
+            const auto arrays = zipper_arrays(comps, "getIndexedZipper");
+            if (arrays.contains("id"))
+                throw std::runtime_error("getIndexedZipper: 'id' is reserved for the entity id");
+            std::size_t max = arrays.empty() ? 0 : SIZE_MAX;
+            for (const auto &[name, sparse_array] : arrays)
+                max = (std::min)(sparse_array->size(), max);
 
             emscripten::val arr = emscripten::val::array();
-            std:size_t zipper_idx = 0;
+            std::size_t zipper_idx = 0;
             for (std::size_t idx = 0; idx < max; idx++) {
                 emscripten::val obj = emscripten::val::object();
                 bool need_to_add = true;
@@ -366,6 +358,31 @@ namespace nfo {
         }
 
       private:
+        /**
+         * The sparse arrays a zipper reads, keyed by the name each one gets in its output.
+         *
+         * @param comps An array of component types (keyed by their name) or an object of them (keyed by their key).
+         * @param caller The JS method name, for the error message.
+         * @throws std::runtime_error if the input is neither an array nor an object.
+         */
+        std::map<std::string, SparseArray<emscripten::val> *> zipper_arrays(const ZipperInput &comps, const std::string &caller)
+        {
+            std::map<std::string, SparseArray<emscripten::val> *> arrays;
+            if (comps.isArray()) {
+                for (unsigned int i = 0; i < comps["length"].as<unsigned int>(); i++)
+                    arrays[get_js_class_name(comps[i])] = &get_components(Component(comps[i]));
+                return arrays;
+            }
+            if (comps.isNull() || comps.typeOf().as<std::string>() != "object")
+                throw std::runtime_error(caller + ": need an array or an object of comps as parameter");
+            const emscripten::val keys = emscripten::val::global("Object").call<emscripten::val>("keys", comps);
+            for (unsigned int i = 0; i < keys["length"].as<unsigned int>(); i++) {
+                const std::string key = keys[i].as<std::string>();
+                arrays[key] = &get_components(Component(comps[key]));
+            }
+            return arrays;
+        }
+
         std::unordered_map<std::string, std::any> _components_arrays;
 
         std::unordered_map<std::string, std::function<void(Registry &, Entity const &)>> _remove_functions;

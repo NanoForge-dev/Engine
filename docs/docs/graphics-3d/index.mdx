@@ -105,7 +105,7 @@ const entity = registry.spawnEntity();
 registry.addComponent(entity, new Model(cube));
 
 registry.addSystem((registry: Registry, ctx: Context) => {
-  registry.getZipper([Model]).forEach(({ Model }) => {
+  registry.getZipper({ Model }).forEach(({ Model }) => {
     Model.object.rotation.y += ctx.app.delta / 1000;
   });
 });

@@ -10,7 +10,7 @@ import { ExampleComponent } from "../components/example.component";
  * @side server
  */
 export const exampleSystem = (registry: Registry, ctx: Context) => {
-  const entities = registry.getZipper([ExampleComponent]);
+  const entities = registry.getZipper({ ExampleComponent });
 
   entities.forEach((entity) => {
     if (entity.ExampleComponent.paramA === "end") {
