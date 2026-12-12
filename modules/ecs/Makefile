@@ -6,7 +6,7 @@ SRC = wasm/SparseArray.cpp\
 NAME := libecs
 
 CFLAGS = -std=c++20
-LDFLAGS = -O3 --no-entry --bind -sNO_DISABLE_EXCEPTION_CATCHING -sEXPORT_EXCEPTION_HANDLING_HELPERS
+LDFLAGS = -O3 --no-entry --bind -sNO_DISABLE_EXCEPTION_CATCHING -sEXCEPTION_STACK_TRACES
 
 CC = em++
 

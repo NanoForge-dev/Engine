@@ -16,7 +16,7 @@ export interface ClassHandle {
   [Symbol.dispose](): void;
   clone(): this;
 }
-export interface container extends ClassHandle {
+export interface container extends ClassHandle, Iterable<any | undefined> {
   size(): number;
   get(_0: number): any | undefined | undefined;
   push_back(_0?: any): void;
@@ -24,7 +24,7 @@ export interface container extends ClassHandle {
   set(_0: number, _1?: any): boolean;
 }
 
-export interface SparseArray extends ClassHandle {
+export interface SparseArray extends ClassHandle, Iterable<any | undefined> {
   setByCopy(_0: SparseArray): SparseArray;
   setByMove(_0: SparseArray): SparseArray;
   clear(): void;
