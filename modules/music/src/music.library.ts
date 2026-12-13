@@ -61,10 +61,7 @@ export class MusicLibrary extends Library implements EditorAwareLibrary {
   public play(key: string): void {
     if (!this._tracks) this.throwNotInitializedError();
     const element = this._tracks.get(key);
-    if (!element) {
-      this._current = null;
-      throw new NfNotFound(key);
-    }
+    if (!element) throw new NfNotFound(key);
 
     this._current?.pause();
     this._current = element;
