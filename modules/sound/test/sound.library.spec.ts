@@ -6,18 +6,24 @@ import { SoundLibrary } from "../src";
 const makeMockAudio = () => {
   const play = vi.fn(() => Promise.resolve());
   const pause = vi.fn();
+  const load = vi.fn();
   return {
     AudioClass: class {
       muted = false;
       play = play;
       pause = pause;
+      load = load;
       src: string;
       constructor(src: string) {
         this.src = src;
       }
+      removeAttribute(name: string) {
+        if (name === "src") this.src = "";
+      }
     },
     play,
     pause,
+    load,
   };
 };
 
@@ -60,6 +66,21 @@ describe("SoundLibrary", () => {
       library.load("click", "click.mp3");
       library.play("click");
       expect(mock.play).toHaveBeenCalled();
+    });
+
+    it("should release the previous sound when reloading a key", () => {
+      library.load("click", "click.mp3");
+      library.play("click");
+      const previous = mock.play.mock.contexts[0];
+
+      library.load("click", "new-click.mp3");
+
+      expect(mock.pause).toHaveBeenCalledOnce();
+      expect(mock.pause.mock.contexts[0]).toBe(previous);
+      expect(previous).toMatchObject({ src: "" });
+      expect(mock.load.mock.contexts[0]).toBe(previous);
+      library.play("click");
+      expect(mock.play.mock.contexts[1]).toMatchObject({ src: "new-click.mp3", muted: true });
     });
 
     it("should load multiple sounds independently, without exclusivity", () => {

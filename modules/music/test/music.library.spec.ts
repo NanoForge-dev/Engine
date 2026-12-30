@@ -6,18 +6,24 @@ import { MusicLibrary } from "../src";
 const makeMockAudio = () => {
   const play = vi.fn(() => Promise.resolve());
   const pause = vi.fn();
+  const load = vi.fn();
   return {
     AudioClass: class {
       muted = false;
       play = play;
       pause = pause;
+      load = load;
       src: string;
       constructor(src: string) {
         this.src = src;
       }
+      removeAttribute(name: string) {
+        if (name === "src") this.src = "";
+      }
     },
     play,
     pause,
+    load,
   };
 };
 
@@ -60,6 +66,35 @@ describe("MusicLibrary", () => {
       library.load("theme", "theme.mp3");
       library.play("theme");
       expect(mock.play).toHaveBeenCalled();
+    });
+
+    it("should release and stop tracking the current track when reloading its key", () => {
+      library.load("theme", "theme.mp3");
+      library.play("theme");
+      const previous = mock.play.mock.contexts[0];
+
+      library.load("theme", "new-theme.mp3");
+
+      expect(mock.pause.mock.contexts[0]).toBe(previous);
+      expect(previous).toMatchObject({ src: "" });
+      expect(mock.load.mock.contexts[0]).toBe(previous);
+      library.play("theme");
+      expect(mock.play.mock.contexts[1]).toMatchObject({ src: "new-theme.mp3", muted: true });
+      expect(mock.pause).toHaveBeenCalledOnce();
+    });
+
+    it("should keep tracking the current track when reloading a different key", () => {
+      library.load("theme", "theme.mp3");
+      library.load("battle", "battle.mp3");
+      library.play("theme");
+      const current = mock.play.mock.contexts[0];
+
+      library.load("battle", "new-battle.mp3");
+      expect(mock.pause).toHaveBeenCalledOnce();
+      expect(mock.pause.mock.contexts[0]).not.toBe(current);
+
+      library.play("battle");
+      expect(mock.pause.mock.contexts[1]).toBe(current);
     });
 
     it("should pause the previous track when playing a new one", () => {
