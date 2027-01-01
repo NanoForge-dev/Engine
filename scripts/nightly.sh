@@ -34,25 +34,43 @@ setup() {
 
     if [[ ! -d "node_modules" ]]; then
         echo "Installing dependencies..."
-        pnpm install --frozen-lockfile || pnpm install
+        pnpm install --frozen-lockfile || pnpm install || return 1
     fi
 
-    # Ensure prebuilt ECS WASM artifacts are copied to ecs-client and ecs-server if em++ is not present
-    if [[ -d "packages/ecs-lib/lib" ]]; then
-        mkdir -p packages/ecs-client/lib packages/ecs-server/lib
-        cp -u packages/ecs-lib/lib/* packages/ecs-client/lib/ 2>/dev/null || true
-        cp -u packages/ecs-lib/lib/* packages/ecs-server/lib/ 2>/dev/null || true
-    fi
+    install_emsdk || return 1
 
     echo "Building workspace packages..."
-    pnpm run build || true
+    pnpm run build
+}
+
+# The image's emsdk may be older than the one the ECS needs: use the version of the CI.
+install_emsdk() {
+    local version
+    version=$(sed -nE 's/^ +default: "([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' .github/actions/emsdk-install/action.yml)
+    if [[ -z "$version" ]]; then
+        echo "No emsdk version in .github/actions/emsdk-install/action.yml" >&2
+        return 1
+    fi
+    if [[ "$(em++ --version 2>/dev/null)" == *" $version "* ]]; then
+        return 0
+    fi
+
+    echo "Installing emsdk $version..."
+    export EMSDK="$RAW_DIR/emsdk"
+    export EM_CONFIG="$EMSDK/.emscripten"
+    git clone --quiet --depth 1 https://github.com/emscripten-core/emsdk.git "$EMSDK" &&
+        "$EMSDK/emsdk" install "$version" &&
+        "$EMSDK/emsdk" activate "$version" || return 1
+    # emsdk's own Node is a glibc binary, which the Alpine image cannot run.
+    sed -i "s|^NODE_JS = .*|NODE_JS = '$(command -v node)'|" "$EM_CONFIG"
+    export PATH="$EMSDK/upstream/emscripten:$PATH"
 }
 
 discover_packages() {
     local pkgs=()
-    for p in packages/*; do
+    for p in packages/* modules/*; do
         if [[ -f "$p/package.json" ]]; then
-            pkgs+=("$(basename "$p")")
+            pkgs+=("$p")
         fi
     done
     echo "${pkgs[@]}"
@@ -71,16 +89,17 @@ run_unit_tests() {
 
     mkdir -p "$RAW_DIR/coverage"
 
-    for pkg in "${pkgs[@]}"; do
-        local pkg_name
-        pkg_name=$(jq -r '.name // empty' "packages/$pkg/package.json" 2>/dev/null)
+    for pkg_path in "${pkgs[@]}"; do
+        local pkg pkg_name
+        pkg=$(basename "$pkg_path")
+        pkg_name=$(jq -r '.name // empty' "$pkg_path/package.json" 2>/dev/null)
         if [[ -z "$pkg_name" ]]; then
             pkg_name="@nanoforge-dev/$pkg"
         fi
 
         # Check if package has test files or test script
         local has_tests=false
-        if jq -e '.scripts["test:unit"] or .scripts["test"]' "packages/$pkg/package.json" >/dev/null 2>&1; then
+        if jq -e '.scripts["test:unit"] or .scripts["test"]' "$pkg_path/package.json" >/dev/null 2>&1; then
             has_tests=true
         fi
 
@@ -90,6 +109,11 @@ run_unit_tests() {
 
         echo "--- Unit tests for $pkg ($pkg_name) ---"
         local pkg_exit=0
+        # The ECS tests need the wasm built for both the browser and Node, as its test:unit does.
+        if [[ -f "$pkg_path/Makefile" ]]; then
+            make -C "$pkg_path" tests || pkg_exit=$?
+        fi
+
         local pkg_cov_dir="$RAW_DIR/coverage/$pkg"
         local pkg_results="$RAW_DIR/unit-$pkg.json"
         mkdir -p "$pkg_cov_dir"
@@ -411,7 +435,11 @@ main() {
         exit 1
     fi
 
-    setup
+    if ! setup; then
+        echo "Setup failed" >&2
+        generate_report 1
+        exit 1
+    fi
 
     local unit_exit=0
     local overall_exit=0
