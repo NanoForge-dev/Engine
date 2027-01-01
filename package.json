@@ -52,7 +52,7 @@
     "typescript": "catalog:core",
     "vitest": "catalog:test"
   },
-  "packageManager": "pnpm@12.0.0",
+  "packageManager": "pnpm@12.10.0",
   "engines": {
     "node": "26"
   },
