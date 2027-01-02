@@ -7,7 +7,7 @@ Nanoforge Engine is Nanoforge's game engine for the web browser. It is a monorep
 ## Tech Stack
 
 - **Language**: TypeScript (strict), with a C++ module compiled to WebAssembly (ECS) via Emscripten.
-- **Package manager**: pnpm (`pnpm@12.0.0`), multi-package workspace with `pnpm-workspace.yaml` and pnpm **catalogs** (centralized versions by category: `build`, `ci`, `config`, `core`, `docs`, `env`, `graphics`, `lint`, `network`, `test`).
+- **Package manager**: pnpm (`pnpm@12.10.0`), multi-package workspace with `pnpm-workspace.yaml` and pnpm **catalogs** (centralized versions by category: `build`, `ci`, `config`, `core`, `docs`, `env`, `graphics`, `lint`, `network`, `test`).
 - **Build orchestrator**: Turborepo (`turbo.json`), with remote cache enabled.
 - **Per-package bundler**: `tsdown` (loader config `unrun`).
 - **Tests**: Vitest (unit tests per package + e2e at the root level via `vitest.config.e2e.ts`), v8 coverage. Playwright (`playwright.config.ts`) for the browser graphics e2e tests (screenshot comparison in Chromium).
