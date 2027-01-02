@@ -42,12 +42,20 @@ export class SoundLibrary extends Library implements EditorAwareLibrary {
    *
    * @remarks
    * Creates an `HTMLAudioElement` from the given URL. The sound respects
-   * the current muted state at load time.
+   * the current muted state at load time. Reusing a key stops and releases
+   * the previous sound.
    */
   public load(key: string, file: string): void {
     if (!this._sounds) this.throwNotInitializedError();
     const element = new Audio(file);
     element.muted = this._muted || this._editorMuted;
+
+    const previous = this._sounds.get(key);
+    if (previous) {
+      previous.pause();
+      previous.removeAttribute("src");
+      previous.load();
+    }
     this._sounds.set(key, element);
   }
 

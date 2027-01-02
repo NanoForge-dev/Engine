@@ -46,12 +46,21 @@ export class MusicLibrary extends Library implements EditorAwareLibrary {
    *
    * @remarks
    * Creates an `HTMLAudioElement` from the given URL. The track respects
-   * the current muted state at load time.
+   * the current muted state at load time. Reusing a key stops and releases
+   * the previous track.
    */
   public load(key: string, file: string): void {
     if (!this._tracks) this.throwNotInitializedError();
     const element = new Audio(file);
     element.muted = this._muted || this._editorMuted;
+
+    const previous = this._tracks.get(key);
+    if (previous) {
+      previous.pause();
+      previous.removeAttribute("src");
+      previous.load();
+      if (this._current === previous) this._current = null;
+    }
     this._tracks.set(key, element);
   }
 
